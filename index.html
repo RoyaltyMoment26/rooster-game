@@ -44,6 +44,7 @@ canvas{display:block;width:100%;height:100%}
 input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px solid #5d4037;background:#1a1410;color:#fff;font-size:16px;margin:6px 0;text-align:center}
 .code-box{background:#000;padding:14px;border-radius:10px;font-family:monospace;font-size:26px;color:#0f0;letter-spacing:4px;margin:8px auto;max-width:300px;word-break:break-all;border:1px solid #2e7d32}
 #mp-status{margin-top:8px;font-size:12px;color:#ffcc80;min-height:16px}
+#name-status{margin-top:10px;font-size:12px;color:#ff8a65;min-height:18px;max-width:300px;line-height:1.4}
 #lobby-players{width:100%;max-width:300px;text-align:left;font-size:14px;margin:8px 0}
 #lobby-players .lp{display:flex;align-items:center;gap:8px;padding:8px;background:rgba(255,255,255,.06);border-radius:8px;margin:4px 0;animation:fadein .3s}
 #lobby-players .lp .dot{width:14px;height:14px;border-radius:50%;border:2px solid #000}
@@ -76,6 +77,7 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
   <h2>👤 Твой ник</h2>
   <input id="name-input" placeholder="Введи ник" maxlength="12" autocomplete="off">
   <button class="mp-btn" id="btn-name-ok">Далее →</button>
+  <div id="name-status"></div>
 </div>
 
 <div class="screen" id="scr-main" style="display:none">
@@ -171,8 +173,16 @@ const SUPABASE_URL='https://jnxzscorbosllnpjest.supabase.co';
 const SUPABASE_KEY='sb_publishable_jfvV992QWi-14XnnXiI_1w_6jakB7On';
 const SITE='https://royaltymoment26.github.io/rooster-game/';
 
-window.addEventListener('error',e=>{const b=document.createElement('div');b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#b71c1c;color:#fff;padding:8px 14px;font-family:monospace;font-size:12px;z-index:200';b.textContent='⚠ '+e.message;document.body.appendChild(b);});
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+function showBanner(msg){const b=document.createElement('div');b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#b71c1c;color:#fff;padding:8px 14px;font-family:monospace;font-size:12px;z-index:200';b.textContent='⚠ '+msg;document.body.appendChild(b);}
+window.addEventListener('error',e=>showBanner(e.message));
+window.addEventListener('unhandledrejection',e=>showBanner('Promise: '+(e.reason&&e.reason.message||e.reason)));
+
+// ── Supabase client с защитой ──
+let sb=null;
+try{
+  if(!window.supabase) throw new Error('supabase-js не загрузился (нет интернета?)');
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}catch(e){console.error(e);showBanner('Supabase: '+e.message);}
 
 const SAVE_KEY='rooster3D_mp';
 const DEF={hp:100,maxHp:100,hunger:80,energy:100,xp:0,level:1,coins:0,eggs:0,damage:10,speed:5,foodQuality:1,voice:0,timeOfDay:0.25,prices:{damage:50,speed:100,food:75,voice:80}};
@@ -184,15 +194,26 @@ function load(){try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.pa
 setInterval(save,10000);
 function sanitize(n){return String(n).replace(/[<>"'\\]/g,'').replace(/[\x00-\x1F]/g,'').trim().slice(0,12);}
 
-let profileId=null,profileName='Петух',profileColor='#ffffff';
+let profileId=null,profileName='Петух',profileColor='#ffffff',profileErr='';
 function getDeviceId(){let id=localStorage.getItem('device_id');if(!id){id='dev_'+Math.random().toString(36).slice(2,10);localStorage.setItem('device_id',id);}return id;}
-async function getOrCreateProfile(name){name=sanitize(name)||'Петух';const deviceId=getDeviceId();
-  const {data:ex}=await sb.from('profiles').select('*').eq('device_id',deviceId).single();
-  if(ex){profileId=ex.id;profileName=ex.name;profileColor=ex.color;return ex;}
-  const colors=['#ffffff','#e53935','#1e88e5','#43a047'];const color=colors[Math.floor(Math.random()*4)];
-  const {data:np,error}=await sb.from('profiles').insert({device_id:deviceId,name,color}).select().single();
-  if(error){console.error('profile',error);return null;}
-  profileId=np.id;profileName=np.name;profileColor=np.color;return np;}
+async function getOrCreateProfile(name){
+  profileErr='';
+  if(!sb){profileErr='❌ Supabase не подключён. Проверь интернет.';return null;}
+  name=sanitize(name)||'Петух';
+  const deviceId=getDeviceId();
+  try{
+    const {data:ex,error:e1}=await sb.from('profiles').select('*').eq('device_id',deviceId).single();
+    if(e1){profileErr='❌ Ошибка БД: '+(e1.message||e1.code)+(e1.code==='42P01'?' — выполни SQL в Supabase!':'');return null;}
+    if(ex){profileId=ex.id;profileName=ex.name;profileColor=ex.color;return ex;}
+    const colors=['#ffffff','#e53935','#1e88e5','#43a047'];const color=colors[Math.floor(Math.random()*4)];
+    let {data:np,error:e2}=await sb.from('profiles').insert({device_id:deviceId,name,color}).select().single();
+    if(e2&&e2.code==='23505'){ // ник занят — добавляем цифры
+      ({data:np,error:e2}=await sb.from('profiles').insert({device_id:deviceId,name:name+(10+Math.floor(Math.random()*90)),color}).select().single());
+    }
+    if(e2){profileErr='❌ Ошибка сохранения ника: '+(e2.message||e2.code);return null;}
+    profileId=np.id;profileName=np.name;profileColor=np.color;return np;
+  }catch(err){profileErr='❌ Сбой сети: '+err.message;return null;}
+}
 
 const audio={ctx:null,master:null,
   init(){if(this.ctx)return;this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=0.3;this.master.connect(this.ctx.destination);},
@@ -270,7 +291,7 @@ function animateBird(e,dt,time){const p=e.parts;e.t+=dt;e.blinkT-=dt;const blink
   const cur=e.lod.rotation.y;let d=e.yaw-cur;d=Math.atan2(Math.sin(d),Math.cos(d));e.lod.rotation.y=cur+d*Math.min(1,dt*10);}
 function hurtBird(e){e.state='hurt';e.hurtT=0.35;e.t=0;e.matBody.emissive.setHex(0xff2200);e.matBody.emissiveIntensity=0.6;setTimeout(()=>e.matBody.emissive.setHex(0x000000),300);}
 
-const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performance.now(),playing:false,hostGrace:null,hbTimer:null,subOk:false,
+const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performance.now(),playing:false,hostGrace:null,hbTimer:null,subOk:false,cdTimer:null,
   genCode(){const W=['ПЕТУХ','КУР','ФЕР','ЗЕР','ЯЙЦ','БОЙ'];return W[Math.random()*W.length|0]+'-'+(10+Math.random()*90|0);},
   async createRoom(){setStatus('mp-status','⏳ Создаём комнату...');let room=null;
     for(let attempt=0;attempt<6;attempt++){const code=attempt<5?this.genCode():('ПЕТУХ-'+Math.random().toString(36).slice(2,6).toUpperCase());
@@ -305,7 +326,7 @@ const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performa
     this.checkHostGrace(online);this.lastSync=performance.now();this.refreshLobby();this.updatePlayersList();this.checkAutoStart();},
   checkHostGrace(online){if(this.isHost()||!this.hostId)return;if(!online.has(this.hostId)){if(!this.hostGrace){this.hostGrace={t:Date.now(),timer:setTimeout(()=>{this.hostGrace=null;toast('⚠️ Хост покинул игру');this.leaveRoom();showScreen('scr-main');},30000)};}}else if(this.hostGrace){clearTimeout(this.hostGrace.timer);this.hostGrace=null;}},
   addRemote(id,d){const col=d.color||'#e53935';const bird=createBird({bodyColor:new THREE.Color(col).getHex(),hero:true,scale:1});bird.lod.position.set(d.x||0,0,d.z||0);scene.add(bird.lod);const label=this.makeSprite(d.name||'?',col);label.position.set(0,2.4,0);bird.lod.add(label);const r={bird,buf:[{x:d.x,z:d.z,rot:d.rot,state:d.state,t:performance.now()}],name:d.name,color:col,hp:d.hp,level:d.level,coins:d.coins,lastSeen:performance.now(),label,state:d.state,fade:1};this.remote.set(id,r);return r;},
-  fadeOut(id){const r=this.remote.get(id);if(!r)return;r.fading=true;this.notify(`${r.name} вышел`);const iv=setInterval(()=>{r.fade-=0.05;r.bird.lod.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=Math.max(0,r.fade);}});if(r.fade<=0){clearInterval(iv);scene.remove(r.bird.lod);this.remote.delete(id);}},50);},
+  fadeOut(id){const r=this.remote.get(id);if(!r)return;this.notify(`${r.name} вышел`);const iv=setInterval(()=>{r.fade-=0.05;r.bird.lod.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=Math.max(0,r.fade);}});if(r.fade<=0){clearInterval(iv);scene.remove(r.bird.lod);this.remote.delete(id);}},50);},
   makeSprite(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 34px Arial';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='#000';g.strokeText(text,128,32);g.fillStyle=color;g.fillText(text,128,32);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(2.4,0.6,1);return sp;},
   updateRemote(dt){const now=performance.now();const delay=120;
     for(const[id,r]of this.remote){const b=r.buf;if(!b.length)continue;if(now-r.lastSeen>8000){scene.remove(r.bird.lod);this.remote.delete(id);continue;}
@@ -318,8 +339,8 @@ const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performa
   isHost(){return this.hostId===profileId;},
   showLobby(){document.getElementById('room-code').textContent=this.room.code;this.refreshLobby();showScreen('scr-lobby');this.updateStatus();},
   refreshLobby(){const box=document.getElementById('lobby-players');let html='';const list=[{id:profileId,name:profileName,color:profileColor,me:true,host:this.isHost()}];for(const[id,r]of this.remote)list.push({id,name:r.name,color:r.color,me:false,host:id===this.hostId});document.getElementById('lobby-count').textContent=list.length;list.forEach(p=>{html+=`<div class="lp"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${p.me?' (ты)':''}${p.host?'<span class="badge">ХОСТ</span>':''}</div>`;});box.innerHTML=html;const btn=document.getElementById('btn-start-game');if(this.isHost()){btn.disabled=false;btn.textContent='▶ НАЧАТЬ ИГРУ';}else{btn.disabled=true;btn.textContent='⏳ Ждём хоста...';}},
-  checkAutoStart(){if(!this.isHost()||this.playing)return;const cnt=this.remote.size+1;if(cnt>=2){this.startCountdown();}},
-  startCountdown(){if(this.cdTimer)return;let n=3;const el=document.getElementById('countdown');const tick=()=>{if(n<=0){this.cdTimer=null;el.textContent='';this.startGame();return;}el.textContent='Игра начинается... '+n;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);el.textContent='';this.cdTimer=null;this.startGame();}},1000);};tick();},
+  checkAutoStart(){if(!this.isHost()||this.playing||this.cdTimer)return;const cnt=this.remote.size+1;if(cnt>=2){this.startCountdown();}},
+  startCountdown(){let n=3;const el=document.getElementById('countdown');const iv=setInterval(()=>{if(n>0){el.textContent='Игра начинается... '+n;n--;}else{clearInterval(iv);el.textContent='';this.cdTimer=null;this.startGame();}},1000);el.textContent='Игра начинается... '+n;n--;},
   async startGame(){if(!this.isHost())return;await sb.from('rooms').update({status:'playing'}).eq('id',this.room.id);this.playing=true;this.enterWorld();},
   enterWorld(){started=true;load();showScreen(null);document.getElementById('minimap').classList.add('show');document.getElementById('players-list').classList.add('show');this.updateStatus();toast('🎮 В игре!');},
   startHeartbeat(){if(this.hbTimer)return;this.hbTimer=setInterval(async()=>{if(!this.room||!this.subOk)return;try{await sb.from('room_players').update({last_update:new Date().toISOString(),pos_x:+player.lod.position.x.toFixed(1),pos_z:+player.lod.position.z.toFixed(1),rotation:+player.lod.rotation.y.toFixed(2),state:player.state}).eq('room_id',this.room.id).eq('profile_id',profileId);}catch(e){}},5000);},
@@ -327,9 +348,7 @@ const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performa
     if(this.room){try{await sb.from('room_players').delete().eq('room_id',this.room.id).eq('profile_id',profileId);}catch(e){}if(this.isHost()){try{await sb.from('rooms').update({is_active:false,status:'closed'}).eq('id',this.room.id);}catch(e){}}}
     if(this.channel){try{this.channel.unsubscribe()}catch(e){}}this.remote.forEach(r=>scene.remove(r.bird.lod));this.remote.clear();this.channel=null;this.room=null;this.playing=false;this.subOk=false;localStorage.removeItem('my_room');},
   sendCrow(){if(this.channel&&this.subOk)this.channel.send({type:'broadcast',event:'crow',payload:{id:profileId}});},
-  sendWave(){if(this.channel&&this.subOk)this.channel.send({type:'broadcast',event:'wave',payload:{id:profileId}});},
   sendChat(m){m=sanitize(m).slice(0,80);if(!m||!this.channel||!this.subOk)return;this.channel.send({type:'broadcast',event:'chat',payload:{id:profileId,name:profileName,msg:m}});},
-  sendEmote(e){if(this.channel&&this.subOk)this.channel.send({type:'broadcast',event:'emote',payload:{id:profileId,e}});},
   remoteCrow(p){const r=this.remote.get(p.id);if(r){r.bird.state='crow';r.bird.t=0;audio.crow();toast(`📢 ${r.name} кукарекнул!`);}},
   remoteWave(p){const r=this.remote.get(p.id);if(r){r.bird.state='wave';r.bird.t=0;toast(`👋 ${r.name} машет крылом!`);}},
   remoteEmote(p){const r=this.remote.get(p.id);if(r){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='44px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(p.e,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sp.position.set(0,3,0);sp.scale.set(0.9,0.9,1);r.bird.lod.add(sp);setTimeout(()=>{r.bird.lod.remove(sp);},3000);}},
@@ -340,7 +359,7 @@ const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performa
 const $=id=>document.getElementById(id);let toastTimer=null;
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
 function notify(msg){const n=$('notification');n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),3000);}
-function setStatus(id,msg){const el=$(id);if(el)el.textContent=msg;}
+function setStatus(id,msg){const els=document.querySelectorAll('#'+id);els.forEach(el=>el.textContent=msg);}
 function showScreen(id){['scr-name','scr-main','scr-lobby','scr-code'].forEach(s=>$(s).style.display='none');if(id)$(id).style.display='flex';}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 let uiT=0;function updateUI(dt){uiT-=dt;if(uiT>0)return;uiT=0.15;
@@ -358,7 +377,24 @@ $('modal-close').onclick=toggleShop;$('modal-back').onclick=toggleShop;
 
 const mm=$('minimap'),mg=mm.getContext('2d');function drawMinimap(){if(!mm.classList.contains('show'))return;mg.clearRect(0,0,220,220);mg.fillStyle='rgba(40,60,30,0.6)';mg.fillRect(0,0,220,220);const sc=220/90;const toM=(x,z)=>[110+x*sc,110+z*sc];mg.strokeStyle='#8d6e63';mg.lineWidth=2;mg.beginPath();mg.arc(110,110,42*sc,0,Math.PI*2);mg.stroke();mg.fillStyle='#5d4037';{const[cx,cy]=toM(COOP.x,COOP.z);mg.fillRect(cx-6,cy-6,12,12);}for(const r of net.remote.values()){const[cx,cy]=toM(r.bird.lod.position.x,r.bird.lod.position.z);mg.fillStyle=r.color;mg.beginPath();mg.arc(cx,cy,4,0,Math.PI*2);mg.fill();}const[px,py]=toM(player.lod.position.x,player.lod.position.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(px,py,5,0,Math.PI*2);mg.fill();mg.strokeStyle='#ff9800';mg.stroke();}
 
-$('btn-name-ok').onclick=async()=>{audio.init();audio.resume();profileName=sanitize($('name-input').value)||'Петух';setStatus('mp-status','⏳ Загрузка...');const prof=await getOrCreateProfile(profileName);if(!prof){setStatus('mp-status','❌ Не удалось сохранить ник');return;}player.matBody.color.set(profileColor);$('btn-resume').style.display=localStorage.getItem('my_room')?'block':'none';$('resume-code').textContent=localStorage.getItem('my_room')||'';showScreen('scr-main');};
+// ══ ОБРАБОТЧИК НИКА — с видимыми ошибками ══
+async function submitName(){
+  const el=$('name-status');
+  audio.init();audio.resume();
+  if(!sb){el.textContent='❌ Supabase SDK не загрузился. Обнови страницу (Ctrl+Shift+R).';return;}
+  const nm=sanitize($('name-input').value);
+  if(!nm){el.textContent='⚠️ Введи ник!';return;}
+  el.textContent='⏳ Сохраняю профиль...';el.style.color='#ffcc80';
+  const prof=await getOrCreateProfile(nm);
+  if(!prof){el.textContent=profileErr||'❌ Неизвестная ошибка';el.style.color='#ff8a65';return;}
+  player.matBody.color.set(profileColor);
+  $('btn-resume').style.display=localStorage.getItem('my_room')?'block':'none';
+  $('resume-code').textContent=localStorage.getItem('my_room')||'';
+  el.textContent='';showScreen('scr-main');
+}
+$('btn-name-ok').onclick=submitName;
+$('name-input').addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
+
 $('btn-create').onclick=()=>{setStatus('mp-status','');net.createRoom();};
 $('btn-join').onclick=()=>{setStatus('mp-status','');showScreen('scr-code');};
 $('btn-code-ok').onclick=()=>{const c=$('join-code').value.trim();if(c)net.joinRoom(c);};
@@ -373,7 +409,7 @@ document.querySelectorAll('.act-btn').forEach(b=>{const a=b.dataset.act;b.addEve
 $('chat-send').onclick=()=>{net.sendChat($('chat-input').value);$('chat-input').value='';};$('chat-input').addEventListener('keydown',e=>{if(e.key==='Enter'){net.sendChat($('chat-input').value);$('chat-input').value='';}});
 
 const urlRoom=new URLSearchParams(location.search).get('room');
-if(urlRoom){$('join-code').value=urlRoom;const orig=$('btn-name-ok').onclick;$('btn-name-ok').onclick=async()=>{await orig();gameMode='online';net.joinRoom(urlRoom);history.replaceState(null,'',location.pathname);};}
+if(urlRoom){$('join-code').value=urlRoom;const orig=submitName;window.submitName=async()=>{await orig();if(profileId){gameMode='online';net.joinRoom(urlRoom);history.replaceState(null,'',location.pathname);}};$('btn-name-ok').onclick=window.submitName;$('name-input').addEventListener('keydown',e=>{if(e.key==='Enter')window.submitName();});}
 
 const clock=new THREE.Clock();let frames=0,fpsLast=performance.now(),trackAcc=0,mmAcc=0;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock.getDelta();});
