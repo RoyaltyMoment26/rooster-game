@@ -71,7 +71,6 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
 </head>
 <body>
 
-<!-- ЭКРАН НИКА -->
 <div class="screen" id="scr-name">
   <h1>🐓 ROOSTER 3D ONLINE</h1>
   <h2>👤 Твой ник</h2>
@@ -79,7 +78,6 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
   <button class="mp-btn" id="btn-name-ok">Далее →</button>
 </div>
 
-<!-- ГЛАВНОЕ МЕНЮ -->
 <div class="screen" id="scr-main" style="display:none">
   <h1>🐓 ROOSTER 3D ONLINE</h1>
   <p id="hint-mob">📱 Джойстик слева — ходить · правая половина — камера · кнопки справа</p>
@@ -87,11 +85,10 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
   <button class="mp-btn" id="btn-create">🌐 СОЗДАТЬ КОМНАТУ</button>
   <button class="mp-btn secondary" id="btn-join">🔑 ПРИСОЕДИНИТЬСЯ</button>
   <button class="mp-btn secondary" id="btn-single">🎮 ИГРАТЬ ОДНОМУ</button>
-  <button class="mp-btn danger" id="btn-resume" style="display:none">↩ Вернуться в комнату <span id="resume-code"></span></button>
+  <button class="mp-btn danger" id="btn-resume" style="display:none">↩ Вернуться в <span id="resume-code"></span></button>
   <div id="mp-status"></div>
 </div>
 
-<!-- ВВОД КОДА -->
 <div class="screen" id="scr-code" style="display:none">
   <h2>🔑 Код комнаты</h2>
   <input id="join-code" placeholder="ПЕТУХ-42" maxlength="14" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-size:20px">
@@ -100,7 +97,6 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
   <div id="mp-status"></div>
 </div>
 
-<!-- ЛОББИ -->
 <div class="screen" id="scr-lobby" style="display:none">
   <h2>🎮 Лобби</h2>
   <div style="font-size:12px;color:#aaa">Код комнаты:</div>
@@ -117,7 +113,6 @@ input{width:100%;max-width:300px;padding:12px;border-radius:10px;border:1px soli
   <div id="mp-status"></div>
 </div>
 
-<!-- ИГРОВОЙ UI -->
 <div id="ui">
   <div id="fps">FPS: --</div>
   <div id="stats" class="panel">
@@ -172,16 +167,13 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 
-/* ══ CONFIG ══ */
 const SUPABASE_URL='https://jnxzscorbosllnpjest.supabase.co';
 const SUPABASE_KEY='sb_publishable_jfvV992QWi-14XnnXiI_1w_6jakB7On';
 const SITE='https://royaltymoment26.github.io/rooster-game/';
 
 window.addEventListener('error',e=>{const b=document.createElement('div');b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#b71c1c;color:#fff;padding:8px 14px;font-family:monospace;font-size:12px;z-index:200';b.textContent='⚠ '+e.message;document.body.appendChild(b);});
-
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-/* ══ СОСТОЯНИЕ ══ */
 const SAVE_KEY='rooster3D_mp';
 const DEF={hp:100,maxHp:100,hunger:80,energy:100,xp:0,level:1,coins:0,eggs:0,damage:10,speed:5,foodQuality:1,voice:0,timeOfDay:0.25,prices:{damage:50,speed:100,food:75,voice:80}};
 let S=JSON.parse(JSON.stringify(DEF));
@@ -192,7 +184,6 @@ function load(){try{const s=localStorage.getItem(SAVE_KEY);if(s){const d=JSON.pa
 setInterval(save,10000);
 function sanitize(n){return String(n).replace(/[<>"'\\]/g,'').replace(/[\x00-\x1F]/g,'').trim().slice(0,12);}
 
-/* ══ ПРОФИЛЬ ══ */
 let profileId=null,profileName='Петух',profileColor='#ffffff';
 function getDeviceId(){let id=localStorage.getItem('device_id');if(!id){id='dev_'+Math.random().toString(36).slice(2,10);localStorage.setItem('device_id',id);}return id;}
 async function getOrCreateProfile(name){name=sanitize(name)||'Петух';const deviceId=getDeviceId();
@@ -203,7 +194,6 @@ async function getOrCreateProfile(name){name=sanitize(name)||'Петух';const 
   if(error){console.error('profile',error);return null;}
   profileId=np.id;profileName=np.name;profileColor=np.color;return np;}
 
-/* ══ ЗВУК ══ */
 const audio={ctx:null,master:null,
   init(){if(this.ctx)return;this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=0.3;this.master.connect(this.ctx.destination);},
   resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume()},
@@ -215,7 +205,6 @@ const audio={ctx:null,master:null,
   msg(){this.tone(900,'sine',0.08,null,0.2);this.tone(1100,'sine',0.08,null,0.2,0.08)},
   join(){this.tone(700,'sine',0.1,1100,0.25);this.tone(1100,'sine',0.12,1400,0.25,0.1)}};
 
-/* ══ THREE ══ */
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x9fc5e8,0.010);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,800);camera.position.set(0,6,-10);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
@@ -266,7 +255,6 @@ function createBird({bodyColor=0xffffff,hero=false,hen=false,scale=1}){
 const player=createBird({bodyColor:0xffffff,hero:true});player.lod.position.set(0,0,5);scene.add(player.lod);
 const zzz=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 40px Arial';g.fillStyle='#fff';g.strokeStyle='#333';g.lineWidth=4;g.strokeText('Z z z',10,45);g.fillText('Z z z',10,45);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(1.6,0.8,1);sp.visible=false;scene.add(sp);return sp;})();
 
-/* ══ УПРАВЛЕНИЕ ══ */
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(!started)return;if(e.code==='Space'){e.preventDefault();doCrow();}if(e.code==='KeyB')toggleShop();if(e.code==='Escape'&&shopOpen)toggleShop();});addEventListener('keyup',e=>keys[e.code]=false);
 let camYaw=Math.PI,camPitch=0.38,camDist=9,dragging=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY;}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;camYaw-=(e.clientX-lastX)*0.005;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-lastY)*0.004,0.08,1.25);lastX=e.clientX;lastY=e.clientY;});addEventListener('wheel',e=>{camDist=THREE.MathUtils.clamp(camDist+e.deltaY*0.01,4,16);},{passive:true});
@@ -282,55 +270,22 @@ function animateBird(e,dt,time){const p=e.parts;e.t+=dt;e.blinkT-=dt;const blink
   const cur=e.lod.rotation.y;let d=e.yaw-cur;d=Math.atan2(Math.sin(d),Math.cos(d));e.lod.rotation.y=cur+d*Math.min(1,dt*10);}
 function hurtBird(e){e.state='hurt';e.hurtT=0.35;e.t=0;e.matBody.emissive.setHex(0xff2200);e.matBody.emissiveIntensity=0.6;setTimeout(()=>e.matBody.emissive.setHex(0x000000),300);}
 
-/* ══════════════════════════════════════════════
-   🌐 МУЛЬТИПЛЕЕР (Supabase Realtime)
-   Presence = позиции+online | Broadcast = события | postgres(rooms) = статус
-   ══════════════════════════════════════════════ */
-const net={
-  channel:null, room:null, hostId:null, remote:new Map(), lastSync:performance.now(),
-  playing:false, hostGrace:null, hbTimer:null, subOk:false,
+const net={channel:null,room:null,hostId:null,remote:new Map(),lastSync:performance.now(),playing:false,hostGrace:null,hbTimer:null,subOk:false,
   genCode(){const W=['ПЕТУХ','КУР','ФЕР','ЗЕР','ЯЙЦ','БОЙ'];return W[Math.random()*W.length|0]+'-'+(10+Math.random()*90|0);},
-  // ── СОЗДАНИЕ ──
-  async createRoom(){
-    setStatus('mp-status','⏳ Создаём комнату...');
-    let room=null;
-    for(let attempt=0;attempt<6;attempt++){
-      const code=attempt<5?this.genCode():('ПЕТУХ-'+Math.random().toString(36).slice(2,6).toUpperCase());
-      const {data,error}=await sb.from('rooms').insert({code,host_id:profileId,is_active:true,status:'lobby'}).select().single();
-      if(!error){room=data;break;}
-      if(error.code!=='23505'){setStatus('mp-status','❌ '+error.message);return;} // не конфликт кода
-    }
-    if(!room){setStatus('mp-status','❌ Не удалось создать');return;}
-    this.room=room;this.hostId=profileId;
-    await this.upsertRoomPlayer(0,0);
-    localStorage.setItem('my_room',room.code);
-    await this.subscribe(room.code);
-  },
-  // ── ПРИСОЕДИНЕНИЕ ──
-  async joinRoom(code){
-    code=code.toUpperCase().trim();
-    setStatus('mp-status','⏳ Подключение...');
-    const {data:room}=await sb.from('rooms').select('*').eq('code',code).single();
-    if(!room){setStatus('mp-status','❌ Комната не найдена');return;}
-    if(!room.is_active||room.status!=='lobby'){setStatus('mp-status','❌ Игра уже началась или комната закрыта');return;}
-    const {data:rp}=await sb.from('room_players').select('profile_id').eq('room_id',room.id);
-    const already=rp&&rp.some(r=>r.profile_id===profileId);
-    if(!already&&rp&&rp.length>=room.max_players){setStatus('mp-status',`❌ Комната заполнена (${rp.length}/${room.max_players})`);return;}
-    this.room=room;this.hostId=room.host_id;
-    await this.upsertRoomPlayer(0,0);
-    localStorage.setItem('my_room',code);
-    await this.subscribe(code);
-  },
-  async upsertRoomPlayer(x,z){
-    const payload={profile_id:profileId,room_id:this.room.id,pos_x:x,pos_z:z,rotation:0,state:'idle',last_update:new Date().toISOString()};
+  async createRoom(){setStatus('mp-status','⏳ Создаём комнату...');let room=null;
+    for(let attempt=0;attempt<6;attempt++){const code=attempt<5?this.genCode():('ПЕТУХ-'+Math.random().toString(36).slice(2,6).toUpperCase());
+      const {data,error}=await sb.from('rooms').insert({code,host_id:profileId,is_active:true,status:'lobby'}).select().single();if(!error){room=data;break;}if(error.code!=='23505'){setStatus('mp-status','❌ '+error.message);return;}}
+    if(!room){setStatus('mp-status','❌ Не удалось создать');return;}this.room=room;this.hostId=profileId;await this.upsertRoomPlayer(0,0);localStorage.setItem('my_room',room.code);await this.subscribe(room.code);},
+  async joinRoom(code){code=code.toUpperCase().trim();setStatus('mp-status','⏳ Подключение...');
+    const {data:room}=await sb.from('rooms').select('*').eq('code',code).single();if(!room){setStatus('mp-status','❌ Комната не найдена');return;}
+    if(!room.is_active||room.status!=='lobby'){setStatus('mp-status','❌ Игра уже началась или закрыта');return;}
+    const {data:rp}=await sb.from('room_players').select('profile_id').eq('room_id',room.id);const already=rp&&rp.some(r=>r.profile_id===profileId);
+    if(!already&&rp&&rp.length>=room.max_players){setStatus('mp-status','❌ Комната заполнена');return;}
+    this.room=room;this.hostId=room.host_id;await this.upsertRoomPlayer(0,0);localStorage.setItem('my_room',code);await this.subscribe(code);},
+  async upsertRoomPlayer(x,z){const payload={profile_id:profileId,room_id:this.room.id,pos_x:x,pos_z:z,rotation:0,state:'idle',last_update:new Date().toISOString()};
     const {data:ex}=await sb.from('room_players').select('id').eq('room_id',this.room.id).eq('profile_id',profileId).single();
-    if(ex)await sb.from('room_players').update(payload).eq('id',ex.id);
-    else await sb.from('room_players').insert(payload);
-  },
-  // ── ПОДПИСКА ──
-  subscribe(code){return new Promise((resolve)=>{
-    if(this.channel){try{this.channel.unsubscribe()}catch(e){}}
-    this.remote.clear();
+    if(ex)await sb.from('room_players').update(payload).eq('id',ex.id);else await sb.from('room_players').insert(payload);},
+  subscribe(code){return new Promise((resolve)=>{if(this.channel){try{this.channel.unsubscribe()}catch(e){}}this.remote.clear();
     this.channel=sb.channel('room_'+code,{config:{broadcast:{self:true},presence:{key:profileId}}});
     this.channel.on('presence',{event:'sync'},()=>this.onSync());
     this.channel.on('broadcast',{event:'chat'},({payload})=>this.addChat(payload));
@@ -338,73 +293,39 @@ const net={
     this.channel.on('broadcast',{event:'wave'},({payload})=>this.remoteWave(payload));
     this.channel.on('broadcast',{event:'emote'},({payload})=>this.remoteEmote(payload));
     this.channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`code=eq.${code}`},({new:row})=>this.onRoomUpdate(row));
-    let resolved=false;
-    this.channel.subscribe(async(status)=>{
-      if(status==='SUBSCRIBED'&&!resolved){resolved=true;this.subOk=true;this.lastSync=performance.now();
-        await this.channel.track(this.myPresence());
-        this.startHeartbeat();
-        this.showLobby();
-        resolve();}
-      if(status==='CLOSED'||status==='CHANNEL_ERROR'){this.subOk=false;}
-    });
-  });},
+    let resolved=false;this.channel.subscribe(async(status)=>{if(status==='SUBSCRIBED'&&!resolved){resolved=true;this.subOk=true;this.lastSync=performance.now();await this.channel.track(this.myPresence());this.startHeartbeat();this.showLobby();resolve();}if(status==='CLOSED'||status==='CHANNEL_ERROR'){this.subOk=false;}});}),
   myPresence(){return{id:profileId,name:profileName,color:profileColor,x:+player.lod.position.x.toFixed(2),z:+player.lod.position.z.toFixed(2),rot:+player.lod.rotation.y.toFixed(2),state:player.state,hp:+S.hp.toFixed(0),coins:S.coins,level:S.level,t:Date.now()};},
   track(){if(!this.channel||!this.subOk)return;this.channel.track(this.myPresence());},
-  // ── PRESENCE SYNC (кто онлайн + позиции) ──
-  onSync(){
-    const state=this.channel.presenceState();
-    const online=new Set();
+  onSync(){const state=this.channel.presenceState();const online=new Set();
     for(const key in state){const metas=state[key];if(key===profileId)continue;const d=metas[metas.length-1];online.add(key);
-      let r=this.remote.get(key);
-      if(!r){r=this.addRemote(key,d);this.notify(`${d.name} в сети`);audio.join();if(navigator.vibrate)navigator.vibrate(100);}
+      let r=this.remote.get(key);if(!r){r=this.addRemote(key,d);this.notify(`${d.name} в сети`);audio.join();if(navigator.vibrate)navigator.vibrate(100);}
       r.buf.push({x:d.x,z:d.z,rot:d.rot,state:d.state,t:performance.now()});if(r.buf.length>10)r.buf.shift();
       r.name=d.name;r.color=d.color;r.hp=d.hp;r.level=d.level;r.coins=d.coins;r.state=d.state;r.lastSeen=performance.now();}
-    // ушедшие
     for(const[id,r]of this.remote){if(!online.has(id)){this.fadeOut(id);}}
-    // grace хоста
-    this.checkHostGrace(online);
-    this.lastSync=performance.now();
-    this.refreshLobby();this.updatePlayersList();this.checkAutoStart();
-  },
-  checkHostGrace(online){
-    if(this.isHost()||!this.hostId)return;
-    if(!online.has(this.hostId)){
-      if(!this.hostGrace){this.hostGrace={t:Date.now(),timer:setTimeout(()=>{this.hostGrace=null;toast('⚠️ Хост покинул игру');this.leaveRoom();showScreen('scr-main');},30000)};}
-    } else if(this.hostGrace){clearTimeout(this.hostGrace.timer);this.hostGrace=null;}
-  },
+    this.checkHostGrace(online);this.lastSync=performance.now();this.refreshLobby();this.updatePlayersList();this.checkAutoStart();},
+  checkHostGrace(online){if(this.isHost()||!this.hostId)return;if(!online.has(this.hostId)){if(!this.hostGrace){this.hostGrace={t:Date.now(),timer:setTimeout(()=>{this.hostGrace=null;toast('⚠️ Хост покинул игру');this.leaveRoom();showScreen('scr-main');},30000)};}}else if(this.hostGrace){clearTimeout(this.hostGrace.timer);this.hostGrace=null;}},
   addRemote(id,d){const col=d.color||'#e53935';const bird=createBird({bodyColor:new THREE.Color(col).getHex(),hero:true,scale:1});bird.lod.position.set(d.x||0,0,d.z||0);scene.add(bird.lod);const label=this.makeSprite(d.name||'?',col);label.position.set(0,2.4,0);bird.lod.add(label);const r={bird,buf:[{x:d.x,z:d.z,rot:d.rot,state:d.state,t:performance.now()}],name:d.name,color:col,hp:d.hp,level:d.level,coins:d.coins,lastSeen:performance.now(),label,state:d.state,fade:1};this.remote.set(id,r);return r;},
   fadeOut(id){const r=this.remote.get(id);if(!r)return;r.fading=true;this.notify(`${r.name} вышел`);const iv=setInterval(()=>{r.fade-=0.05;r.bird.lod.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=Math.max(0,r.fade);}});if(r.fade<=0){clearInterval(iv);scene.remove(r.bird.lod);this.remote.delete(id);}},50);},
   makeSprite(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 34px Arial';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='#000';g.strokeText(text,128,32);g.fillStyle=color;g.fillText(text,128,32);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(2.4,0.6,1);return sp;},
   updateRemote(dt){const now=performance.now();const delay=120;
-    for(const[id,r]of this.remote){const b=r.buf;if(!b.length)continue;
-      if(now-r.lastSeen>8000){scene.remove(r.bird.lod);this.remote.delete(id);continue;}
+    for(const[id,r]of this.remote){const b=r.buf;if(!b.length)continue;if(now-r.lastSeen>8000){scene.remove(r.bird.lod);this.remote.delete(id);continue;}
       const target=now-delay;let a=b[0],c=b[1];for(let i=0;i<b.length-1;i++){if(b[i].t<=target&&b[i+1].t>=target){a=b[i];c=b[i+1];break;}if(b[i].t>target){a=b[i-1]||b[0];c=b[i];break;}}
       let alpha=c&&c.t>a.t?(target-a.t)/(c.t-a.t):1;alpha=THREE.MathUtils.clamp(alpha,0,1.4);
       const tx=THREE.MathUtils.lerp(a.x,c?c.x:a.x,Math.min(alpha,1)),tz=THREE.MathUtils.lerp(a.z,c?c.z:a.z,Math.min(alpha,1)),tr=THREE.MathUtils.lerp(a.rot,c?c.rot:a.rot,Math.min(alpha,1));
       const cur=r.bird.lod.position;const dist=Math.hypot(cur.x-tx,cur.z-tz);const k=dist>8?0.3:Math.min(1,dt*10);
-      cur.x+=(tx-cur.x)*k;cur.z+=(tz-cur.z)*k;cur.y=groundH(cur.x,cur.z);
-      let d=tr-r.bird.yaw;r.bird.yaw+=Math.atan2(Math.sin(d),Math.cos(d))*k;r.bird.state=(c&&c.state)||a.state;r.bird.lod.rotation.y=r.bird.yaw;animateBird(r.bird,dt,clock.elapsedTime);}},
-  // ── СОСТОЯНИЕ КОМНАТЫ ──
+      cur.x+=(tx-cur.x)*k;cur.z+=(tz-cur.z)*k;cur.y=groundH(cur.x,cur.z);let d=tr-r.bird.yaw;r.bird.yaw+=Math.atan2(Math.sin(d),Math.cos(d))*k;r.bird.state=(c&&c.state)||a.state;r.bird.lod.rotation.y=r.bird.yaw;animateBird(r.bird,dt,clock.elapsedTime);}},
   onRoomUpdate(row){if(row.status==='playing'&&!this.playing){this.playing=true;this.enterWorld();}},
   isHost(){return this.hostId===profileId;},
-  // ── ЛОББИ ──
   showLobby(){document.getElementById('room-code').textContent=this.room.code;this.refreshLobby();showScreen('scr-lobby');this.updateStatus();},
-  refreshLobby(){const box=document.getElementById('lobby-players');let html='';const list=[{id:profileId,name:profileName,color:profileColor,me:true,host:this.isHost()}];for(const[id,r]of this.remote)list.push({id,name:r.name,color:r.color,me:false,host:id===this.hostId});document.getElementById('lobby-count').textContent=list.length;list.forEach(p=>{html+=`<div class="lp"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${p.me?' (ты)':''}${p.host?'<span class="badge">ХОСТ</span>':''}</div>`;});box.innerHTML=html;
-    const btn=document.getElementById('btn-start-game');if(this.isHost()){btn.disabled=false;btn.textContent='▶ НАЧАТЬ ИГРУ';}else{btn.disabled=true;btn.textContent='⏳ Ждём хоста...';}},
+  refreshLobby(){const box=document.getElementById('lobby-players');let html='';const list=[{id:profileId,name:profileName,color:profileColor,me:true,host:this.isHost()}];for(const[id,r]of this.remote)list.push({id,name:r.name,color:r.color,me:false,host:id===this.hostId});document.getElementById('lobby-count').textContent=list.length;list.forEach(p=>{html+=`<div class="lp"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${p.me?' (ты)':''}${p.host?'<span class="badge">ХОСТ</span>':''}</div>`;});box.innerHTML=html;const btn=document.getElementById('btn-start-game');if(this.isHost()){btn.disabled=false;btn.textContent='▶ НАЧАТЬ ИГРУ';}else{btn.disabled=true;btn.textContent='⏳ Ждём хоста...';}},
   checkAutoStart(){if(!this.isHost()||this.playing)return;const cnt=this.remote.size+1;if(cnt>=2){this.startCountdown();}},
   startCountdown(){if(this.cdTimer)return;let n=3;const el=document.getElementById('countdown');const tick=()=>{if(n<=0){this.cdTimer=null;el.textContent='';this.startGame();return;}el.textContent='Игра начинается... '+n;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);el.textContent='';this.cdTimer=null;this.startGame();}},1000);};tick();},
-  // ── СТАРТ ──
   async startGame(){if(!this.isHost())return;await sb.from('rooms').update({status:'playing'}).eq('id',this.room.id);this.playing=true;this.enterWorld();},
   enterWorld(){started=true;load();showScreen(null);document.getElementById('minimap').classList.add('show');document.getElementById('players-list').classList.add('show');this.updateStatus();toast('🎮 В игре!');},
-  // ── HEARTBEAT ──
   startHeartbeat(){if(this.hbTimer)return;this.hbTimer=setInterval(async()=>{if(!this.room||!this.subOk)return;try{await sb.from('room_players').update({last_update:new Date().toISOString(),pos_x:+player.lod.position.x.toFixed(1),pos_z:+player.lod.position.z.toFixed(1),rotation:+player.lod.rotation.y.toFixed(2),state:player.state}).eq('room_id',this.room.id).eq('profile_id',profileId);}catch(e){}},5000);},
-  // ── ВЫХОД ──
   async leaveRoom(){if(this.hbTimer){clearInterval(this.hbTimer);this.hbTimer=null;}if(this.hostGrace){clearTimeout(this.hostGrace.timer);this.hostGrace=null;}
-    if(this.room){try{await sb.from('room_players').delete().eq('room_id',this.room.id).eq('profile_id',profileId);}catch(e){}
-      if(this.isHost()){try{await sb.from('rooms').update({is_active:false,status:'closed'}).eq('id',this.room.id);}catch(e){}}}
-    if(this.channel){try{this.channel.unsubscribe()}catch(e){}}
-    this.remote.forEach(r=>scene.remove(r.bird.lod));this.remote.clear();this.channel=null;this.room=null;this.playing=false;this.subOk=false;localStorage.removeItem('my_room');},
-  // ── СОБЫТИЯ ──
+    if(this.room){try{await sb.from('room_players').delete().eq('room_id',this.room.id).eq('profile_id',profileId);}catch(e){}if(this.isHost()){try{await sb.from('rooms').update({is_active:false,status:'closed'}).eq('id',this.room.id);}catch(e){}}}
+    if(this.channel){try{this.channel.unsubscribe()}catch(e){}}this.remote.forEach(r=>scene.remove(r.bird.lod));this.remote.clear();this.channel=null;this.room=null;this.playing=false;this.subOk=false;localStorage.removeItem('my_room');},
   sendCrow(){if(this.channel&&this.subOk)this.channel.send({type:'broadcast',event:'crow',payload:{id:profileId}});},
   sendWave(){if(this.channel&&this.subOk)this.channel.send({type:'broadcast',event:'wave',payload:{id:profileId}});},
   sendChat(m){m=sanitize(m).slice(0,80);if(!m||!this.channel||!this.subOk)return;this.channel.send({type:'broadcast',event:'chat',payload:{id:profileId,name:profileName,msg:m}});},
@@ -413,17 +334,9 @@ const net={
   remoteWave(p){const r=this.remote.get(p.id);if(r){r.bird.state='wave';r.bird.t=0;toast(`👋 ${r.name} машет крылом!`);}},
   remoteEmote(p){const r=this.remote.get(p.id);if(r){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='44px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(p.e,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sp.position.set(0,3,0);sp.scale.set(0.9,0.9,1);r.bird.lod.add(sp);setTimeout(()=>{r.bird.lod.remove(sp);},3000);}},
   addChat(p){const log=document.getElementById('chat-log');const d=document.createElement('div');d.className='m';d.innerHTML=`<span class="n">${esc(p.name)}:</span> ${esc(p.msg)}`;log.appendChild(d);log.scrollTop=log.scrollHeight;audio.msg();},
-  // ── СТАТУС В HUD ──
-  updateStatus(){const el=document.getElementById('status-ind');if(!el)return;
-    if(gameMode!=='online'||!this.room){el.textContent='⚪ Оффлайн';el.style.color='#aaa';return;}
-    if(!this.subOk){el.textContent='🔴 Переподключение...';el.style.color='#ef5350';return;}
-    if(this.playing){const lag=Math.round(performance.now()-this.lastSync);el.textContent=`🟢 В игре · ${this.room.code} · 📶 ${lag}мс`;el.style.color='#69f0ae';}
-    else{el.textContent=`🟡 В лобби · ${this.room.code} · ждём...`;el.style.color='#ffd54f';}},
-  // ── РЕКОННЕКТ ──
-  reconnect(){const code=localStorage.getItem('my_room');if(code){this.joinRoom(code);}},
-};
+  updateStatus(){const el=document.getElementById('status-ind');if(!el)return;if(gameMode!=='online'||!this.room){el.textContent='⚪ Оффлайн';el.style.color='#aaa';return;}if(!this.subOk){el.textContent='🔴 Переподключение...';el.style.color='#ef5350';return;}if(this.playing){const lag=Math.round(performance.now()-this.lastSync);el.textContent=`🟢 В игре · ${this.room.code} · 📶 ${lag}мс`;el.style.color='#69f0ae';}else{el.textContent=`🟡 В лобби · ${this.room.code} · ждём...`;el.style.color='#ffd54f';}},
+  reconnect(){const code=localStorage.getItem('my_room');if(code){this.joinRoom(code);}},};
 
-/* ══ UI ХЕЛПЕРЫ ══ */
 const $=id=>document.getElementById(id);let toastTimer=null;
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
 function notify(msg){const n=$('notification');n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),3000);}
@@ -434,7 +347,6 @@ let uiT=0;function updateUI(dt){uiT-=dt;if(uiT>0)return;uiT=0.15;
   $('bar-hp').style.width=(S.hp/S.maxHp*100)+'%';$('txt-hp').textContent=`❤️ ${S.hp|0}/${S.maxHp}`;$('bar-hunger').style.width=S.hunger+'%';$('txt-hunger').textContent=`🌾 ${S.hunger|0}`;$('bar-energy').style.width=S.energy+'%';$('txt-energy').textContent=`⚡ ${S.energy|0}`;$('bar-xp').style.width=(S.xp/(S.level*100)*100)+'%';$('txt-xp').textContent=`✨ ${S.xp|0}/${S.level*100}`;
   $('coin-txt').textContent=S.coins;$('egg-txt').textContent=S.eggs;$('lvl-txt').textContent=S.level;const h=S.timeOfDay*24|0,m=(S.timeOfDay*24*60)%60|0;const icon=(S.timeOfDay>0.25&&S.timeOfDay<0.75)?'☀️':'🌙';$('time-display').textContent=`${icon} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;net.updateStatus();}
 
-/* ══ ДЕЙСТВИЯ ══ */
 function doCrow(){if(!started||shopOpen)return;if(S.energy<10){toast('😩 Нет сил!');return;}S.energy-=10;const morning=S.timeOfDay>0.2&&S.timeOfDay<0.3;const xp=(5+S.voice*2)*(morning?2:1);S.xp+=xp;audio.crow();player.state='crow';player.t=0;if(Math.random()<0.25+S.voice*0.05){S.coins++;audio.coin();toast(`📢 +${xp}XP, 💰!`);}else toast(morning?`🌅 +${xp}XP ×2`:`📢 +${xp}XP`);if(gameMode==='online')net.sendCrow();}
 function doEat(){if(!started||shopOpen)return;if(S.hunger>=99){toast('🐓 Не голоден!');return;}const near=player.lod.position.distanceTo(FEEDER)<4;S.hunger=Math.min(100,S.hunger+20*S.foodQuality*(near?1.5:1));S.hp=Math.min(S.maxHp,S.hp+5);player.state='peck';player.t=0;audio.peck();toast(near?'🌾 ×1.5':'🌾 Поклевал');}
 function doSleep(){if(!started||shopOpen)return;if(player.state==='sleep'){player.state='idle';zzz.visible=false;toast('👋 Проснулся');return;}if(player.lod.position.distanceTo(COOP)>7){toast('🏠 Иди к курятнику!');return;}player.state='sleep';player.t=0;audio.msg();toast('😴 Сплю...');}
@@ -444,12 +356,9 @@ function toggleShop(){if(!started)return;shopOpen=!shopOpen;if(shopOpen){$('moda
 function renderShop(box){box.innerHTML='<div style="text-align:center;margin-bottom:8px">💰 '+S.coins+'</div>';SHOP.forEach(it=>{const row=document.createElement('div');row.className='shop-item';const price=S.prices[it.key];row.innerHTML=`<span>${it.name}</span>`;const b=document.createElement('button');b.textContent=price+'💰';b.onclick=()=>{if(S.coins>=price){S.coins-=price;it.apply();S.prices[it.key]=Math.round(price*1.4);audio.coin();toast('✅ Куплено');renderShop(box);}else toast('❌ Мало монет');};row.appendChild(b);box.appendChild(row);});}
 $('modal-close').onclick=toggleShop;$('modal-back').onclick=toggleShop;
 
-/* ══ МИНИ-КАРТА ══ */
 const mm=$('minimap'),mg=mm.getContext('2d');function drawMinimap(){if(!mm.classList.contains('show'))return;mg.clearRect(0,0,220,220);mg.fillStyle='rgba(40,60,30,0.6)';mg.fillRect(0,0,220,220);const sc=220/90;const toM=(x,z)=>[110+x*sc,110+z*sc];mg.strokeStyle='#8d6e63';mg.lineWidth=2;mg.beginPath();mg.arc(110,110,42*sc,0,Math.PI*2);mg.stroke();mg.fillStyle='#5d4037';{const[cx,cy]=toM(COOP.x,COOP.z);mg.fillRect(cx-6,cy-6,12,12);}for(const r of net.remote.values()){const[cx,cy]=toM(r.bird.lod.position.x,r.bird.lod.position.z);mg.fillStyle=r.color;mg.beginPath();mg.arc(cx,cy,4,0,Math.PI*2);mg.fill();}const[px,py]=toM(player.lod.position.x,player.lod.position.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(px,py,5,0,Math.PI*2);mg.fill();mg.strokeStyle='#ff9800';mg.stroke();}
 
-/* ══ ОБРАБОТЧИКИ ЭКРАНОВ ══ */
-// ввод ника → главное меню
-$('btn-name-ok').onclick=async()=>{audio.init();audio.resume();profileName=sanitize($('name-input').value)||'Петух';setStatus('mp-status','⏳ Загрузка профиля...');const prof=await getOrCreateProfile(profileName);if(!prof){setStatus('mp-status','❌ Не удалось сохранить ник. Проверь интернет.');return;}player.matBody.color.set(profileColor);$('btn-resume').style.display=localStorage.getItem('my_room')?'block':'none';$('resume-code').textContent=localStorage.getItem('my_room')||'';showScreen('scr-main');};
+$('btn-name-ok').onclick=async()=>{audio.init();audio.resume();profileName=sanitize($('name-input').value)||'Петух';setStatus('mp-status','⏳ Загрузка...');const prof=await getOrCreateProfile(profileName);if(!prof){setStatus('mp-status','❌ Не удалось сохранить ник');return;}player.matBody.color.set(profileColor);$('btn-resume').style.display=localStorage.getItem('my_room')?'block':'none';$('resume-code').textContent=localStorage.getItem('my_room')||'';showScreen('scr-main');};
 $('btn-create').onclick=()=>{setStatus('mp-status','');net.createRoom();};
 $('btn-join').onclick=()=>{setStatus('mp-status','');showScreen('scr-code');};
 $('btn-code-ok').onclick=()=>{const c=$('join-code').value.trim();if(c)net.joinRoom(c);};
@@ -463,12 +372,9 @@ $('btn-start-game').onclick=()=>{if(!net.isHost()){toast('⏳ Стартует �
 document.querySelectorAll('.act-btn').forEach(b=>{const a=b.dataset.act;b.addEventListener('click',()=>{if(a==='eat')doEat();if(a==='sleep')doSleep();if(a==='crow')doCrow();if(a==='sell')sellEggs();if(a==='shop')toggleShop();if(a==='chat'){$('chat').classList.toggle('show');}});});
 $('chat-send').onclick=()=>{net.sendChat($('chat-input').value);$('chat-input').value='';};$('chat-input').addEventListener('keydown',e=>{if(e.key==='Enter'){net.sendChat($('chat-input').value);$('chat-input').value='';}});
 
-/* ══ DEEP LINK ?room= ══ */
 const urlRoom=new URLSearchParams(location.search).get('room');
-if(urlRoom){$('join-code').value=urlRoom; // сохраним для авто-джойна после ника
-  const orig=$('btn-name-ok').onclick;$('btn-name-ok').onclick=async()=>{await orig();gameMode='online';net.joinRoom(urlRoom);history.replaceState(null,'',location.pathname);};}
+if(urlRoom){$('join-code').value=urlRoom;const orig=$('btn-name-ok').onclick;$('btn-name-ok').onclick=async()=>{await orig();gameMode='online';net.joinRoom(urlRoom);history.replaceState(null,'',location.pathname);};}
 
-/* ══ ГЛАВНЫЙ ЦИКЛ ══ */
 const clock=new THREE.Clock();let frames=0,fpsLast=performance.now(),trackAcc=0,mmAcc=0;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock.getDelta();});
 addEventListener('beforeunload',()=>{net.leaveRoom();});
@@ -482,7 +388,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
     if(gameMode==='online'&&net.playing){net.updateRemote(dt);trackAcc+=dt;if(trackAcc>1/15){net.track();trackAcc=0;}}
     mmAcc+=dt;if(mmAcc>0.2){drawMinimap();mmAcc=0;}}
   if(!started){camera.position.set(Math.sin(time*0.15)*22,10,Math.cos(time*0.15)*22);camera.lookAt(0,1,-5);}else updateCamera(dt);
-  for(const c of []){}grassMat.uniforms.time.value=time;
+  grassMat.uniforms.time.value=time;
   composer.render();frames++;const now=performance.now();if(now-fpsLast>=1000){$('fps').textContent='FPS: '+frames;frames=0;fpsLast=now;}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);fxaa.uniforms.resolution.value.set(1/innerWidth,1/innerHeight);});
 updateDayNight(0);animate();
